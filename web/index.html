@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance Margin Calculator &amp; Student Dashboard</title>
+  <meta name="description" content="Calculate how many classes can be safely missed or must be attended to hit 75% and 85%, with an interactive bar-chart dashboard and Excel-style sheets for 20 students across 7 subjects." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">AM</div>
+        <div>
+          <h1>Attendance Margin Calculator</h1>
+          <p class="subtitle">20 Students &middot; 7 Subjects &middot; 307 Total Classes Held &middot; 75% &amp; 85% Targets</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="exportSummaryBtn" class="btn btn-outline" type="button" title="Download 20-student Excel CSV matrix">
+          Export Summary CSV
+        </button>
+        <button id="exportDetailedBtn" class="btn btn-outline" type="button" title="Download 140-row pivot-ready Excel CSV">
+          Export 140-Row CSV
+        </button>
+        <button id="themeToggle" class="btn btn-icon" type="button" aria-label="Toggle dark mode" title="Toggle Light/Dark Mode">
+          <span id="themeIcon" aria-hidden="true">&#9790;</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tab-nav" role="tablist" aria-label="Main sections">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="calculator">
+        1. Margin Calculator
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="dashboard">
+        2. Bar Chart Dashboard
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="excel">
+        3. Excel Sheet View
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="report">
+        4. Student Report Card
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: MARGIN CALCULATOR -->
+    <section id="tab-calculator" class="tab-panel active" role="tabpanel">
+      <div class="calc-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>Enter Attendance Details</h2>
+            <span class="badge badge-neutral">Exact Integer Math</span>
+          </div>
+
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>Total Classes Held</span>
+              <input id="heldInput" type="number" min="1" step="1" value="60" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span>Classes Attended</span>
+              <input id="attendedInput" type="number" min="0" step="1" value="42" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span>Planned Future Absences</span>
+              <input id="plannedInput" type="number" min="0" step="1" value="0" inputmode="numeric" />
+            </label>
+          </div>
+
+          <div class="field custom-target-field">
+            <div class="field-row">
+              <span>Custom Target Threshold</span>
+              <strong id="customTargetLabel">80%</strong>
+            </div>
+            <input id="customTargetInput" type="range" min="50" max="99" value="80" />
+          </div>
+
+          <div class="quick-load">
+            <span class="quick-label">Quick load from dataset:</span>
+            <div class="quick-row">
+              <select id="calcStudentSelect" aria-label="Select student to load"></select>
+              <select id="calcSubjectSelect" aria-label="Select subject to load"></select>
+            </div>
+            <div class="preset-chips">
+              <button class="chip" type="button" data-held="60" data-att="42" data-plan="0">60 / 42 (70%)</button>
+              <button class="chip" type="button" data-held="80" data-att="60" data-plan="0">80 / 60 (75%)</button>
+              <button class="chip" type="button" data-held="100" data-att="80" data-plan="5">100 / 80 + 5 leave</button>
+              <button class="chip" type="button" data-held="100" data-att="90" data-plan="6">100 / 90 + 6 leave</button>
+            </div>
+          </div>
+
+          <p id="calcError" class="error-msg" role="alert" hidden></p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Live Margin Breakdown</h2>
+            <span id="calcStatusBadge" class="badge badge-risk">RISK</span>
+          </div>
+
+          <div class="hero-metric">
+            <div class="hero-pct" id="calcCurrentPct">70.00%</div>
+            <div class="hero-meta" id="calcSummaryMeta">42 attended &middot; 18 missed &middot; 60 held</div>
+          </div>
+
+          <div id="predictionBanner" class="prediction-banner" hidden></div>
+
+          <div class="gauge-wrap" aria-label="Attendance percentage bar with 75% and 85% thresholds">
+            <div class="gauge-labels">
+              <span style="left: 0%">0%</span>
+              <span style="left: 25%">25%</span>
+              <span style="left: 50%">50%</span>
+              <span class="gate-label" style="left: 75%">75%</span>
+              <span class="gate-label" style="left: 85%">85%</span>
+              <span style="left: 100%">100%</span>
+            </div>
+            <div class="gauge-track">
+              <div id="calcGaugeFill" class="gauge-fill risk" style="width: 70%"></div>
+              <div class="gauge-gate" style="left: 75%"></div>
+              <div class="gauge-gate gate-high" style="left: 85%"></div>
+            </div>
+          </div>
+
+          <div class="verdict-grid">
+            <div class="verdict-card" id="verdict75">
+              <div class="verdict-top">
+                <span class="verdict-title">75% Target</span>
+                <span class="badge" id="badge75">SHORT</span>
+              </div>
+              <div class="verdict-main" id="main75">Must attend 13 classes</div>
+              <div class="verdict-detail" id="detail75">After attending 13: 55/73 = 75.34%</div>
+            </div>
+
+            <div class="verdict-card" id="verdict85">
+              <div class="verdict-top">
+                <span class="verdict-title">85% Target</span>
+                <span class="badge" id="badge85">SHORT</span>
+              </div>
+              <div class="verdict-main" id="main85">Must attend 61 classes</div>
+              <div class="verdict-detail" id="detail85">After attending 61: 103/121 = 85.12%</div>
+            </div>
+
+            <div class="verdict-card verdict-custom" id="verdictCustom">
+              <div class="verdict-top">
+                <span class="verdict-title" id="titleCustom">80% Custom</span>
+                <span class="badge" id="badgeCustom">SHORT</span>
+              </div>
+              <div class="verdict-main" id="mainCustom">Must attend 30 classes</div>
+              <div class="verdict-detail" id="detailCustom">After attending 30: 72/90 = 80.00%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-header">
+          <h2>What-If Projection Table</h2>
+          <span class="muted-small">Impact of attending or missing the next N consecutive classes</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Next N Classes</th>
+                <th>If You ATTEND All N</th>
+                <th>New % &amp; Status</th>
+                <th>If You MISS All N</th>
+                <th>New % &amp; Status</th>
+              </tr>
+            </thead>
+            <tbody id="whatIfBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BAR CHART DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel" role="tabpanel">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="card section-gap">
+        <div class="card-header wrap">
+          <div>
+            <h2>Student Overall Attendance (%)</h2>
+            <p class="muted-small">Click any student bar to open their 7-subject report card. Vertical lines mark 75% and 85%.</p>
+          </div>
+          <div class="controls-row">
+            <div class="filter-pills" id="dashFilterPills">
+              <button class="pill active" type="button" data-filter="ALL">All (20)</button>
+              <button class="pill" type="button" data-filter="SAFE">Safe &ge;85%</button>
+              <button class="pill" type="button" data-filter="WARN">Warn 75–84%</button>
+              <button class="pill" type="button" data-filter="RISK">Risk &lt;75%</button>
+            </div>
+            <select id="dashSortSelect" aria-label="Sort students">
+              <option value="roll">Sort: Roll No</option>
+              <option value="att-desc">Sort: Attendance High → Low</option>
+              <option value="att-asc">Sort: Attendance Low → High</option>
+              <option value="marks-desc">Sort: Marks High → Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="legend-row">
+          <span><i class="swatch safe"></i>Safe (&ge; 85%)</span>
+          <span><i class="swatch warn"></i>Warning (75% – 84.9%)</span>
+          <span><i class="swatch risk"></i>At Risk (&lt; 75%)</span>
+          <span><i class="swatch-line"></i>75% &amp; 85% Gates</span>
+        </div>
+
+        <div id="studentBarChart" class="bar-chart"></div>
+      </div>
+
+      <div class="two-col section-gap">
+        <div class="card">
+          <div class="card-header">
+            <h2>Subject-Wise Averages (7 Subjects)</h2>
+            <span class="muted-small">Attendance % vs Marks / 100</span>
+          </div>
+          <div class="legend-row">
+            <span><i class="swatch warn"></i>Avg Attendance %</span>
+            <span><i class="swatch mark"></i>Avg Marks / 100</span>
+          </div>
+          <div id="subjectBarChart" class="subject-chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Attendance Distribution Histogram</h2>
+            <span class="muted-small">n = 20 students</span>
+          </div>
+          <div id="histogramChart" class="histogram-chart"></div>
+          <div class="formula-box">
+            <h3>Dataset Overview</h3>
+            <p>Includes exact boundary cases for verification:</p>
+            <ul>
+              <li><strong>Aditya Bansal</strong>: 73.9% (Risk &rarr; Need 14 for 75%)</li>
+              <li><strong>Nikhil Kumar</strong>: 75.2% (Warn &rarr; Miss 1 for 75%)</li>
+              <li><strong>Kavya Pillai</strong>: 84.4% (Warn &rarr; Need 14 for 85%)</li>
+              <li><strong>Tanvi Bhat</strong>: 85.0% (Safe &rarr; Miss 0 for 85%)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EXCEL-LIKE SPREADSHEET VIEW -->
+    <section id="tab-excel" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header wrap">
+          <div>
+            <h2>Excel-Style Spreadsheet View</h2>
+            <p class="muted-small">Conditional formatting highlights Safe (green), Warning (amber), and Risk (red) cells.</p>
+          </div>
+          <div class="controls-row">
+            <input id="excelSearch" class="search-input" type="search" placeholder="Search roll, name, or subject..." aria-label="Search spreadsheet" />
+            <select id="excelFilter" aria-label="Filter spreadsheet status">
+              <option value="ALL">All Statuses</option>
+              <option value="SAFE">Safe (&ge;85%)</option>
+              <option value="WARN">Warn (75–84%)</option>
+              <option value="RISK">Risk (&lt;75%)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sheet-tabs" role="tablist" aria-label="Spreadsheet tabs">
+          <button class="sheet-tab active" type="button" data-sheet="marks">Sheet 1: Marks Matrix</button>
+          <button class="sheet-tab" type="button" data-sheet="attendance">Sheet 2: Attendance % Matrix</button>
+          <button class="sheet-tab" type="button" data-sheet="margins">Sheet 3: Margin Summary</button>
+          <button class="sheet-tab" type="button" data-sheet="detailed">Sheet 4: All 140 Rows (20&times;7)</button>
+        </div>
+
+        <div class="excel-formula-bar">
+          <span class="cell-ref" id="formulaCellRef">A1</span>
+          <span class="fx">fx</span>
+          <span id="formulaBarText">Click any cell to inspect its value or calculation.</span>
+        </div>
+
+        <div class="table-scroll excel-scroll">
+          <table id="excelTable" class="excel-grid"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: STUDENT REPORT CARD -->
+    <section id="tab-report" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header wrap">
+          <div class="report-picker">
+            <label for="reportStudentSelect">Select Student:</label>
+            <select id="reportStudentSelect"></select>
+          </div>
+          <button id="printReportBtn" class="btn btn-outline" type="button">Print Report Card</button>
+        </div>
+
+        <div id="reportCardHeader" class="report-header"></div>
+
+        <div class="table-scroll section-gap-sm">
+          <table class="excel-grid" id="reportTable"></table>
+        </div>
+
+        <div class="section-gap-sm">
+          <h3 class="sub-heading">Subject-Wise Attendance Bars (with 75% &amp; 85% Gates)</h3>
+          <div id="reportBars" class="bar-chart"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <span>Companion web app for <strong>attendance_dashboard.c</strong> &middot; Pure HTML/CSS/JS (no external dependencies)</span>
+      <a href="https://github.com/nvaishnavi26cse-star/web-application-development" target="_blank" rel="noopener noreferrer">
+        GitHub Repository &rarr;
+      </a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
