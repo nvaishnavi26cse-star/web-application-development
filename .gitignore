@@ -1,0 +1,31 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+out/
+*.o
+*.obj
+*.exe
+attendance_dashboard
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Logs & temp files
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Generated CSV exports (optional: remove if you want sample exports tracked)
+attendance_summary.csv
+attendance_detailed.csv
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
